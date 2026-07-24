@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portafolio01</title>
+    
+    <style>
+        :root {
+            --color-desktop-blue: #008080; 
+            --color-window-gray: #c0c0c0; 
+            --color-dark-border: #808080;
+            --color-light-border: #ffffff;
+            --color-blue-title: #000080; 
+            --font-family-classic: 'MS Sans Serif', 'Arial', sans-serif;
+        }
+
+        body {
+            background-color: var(--color-desktop-blue);
+            font-family: var(--font-family-classic);
+            margin: 0;
+            overflow: hidden; 
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            user-select: none;
+        }
+
+        #desktop {
+            flex-grow: 1; 
+            position: relative;
+            padding: 10px;
+        }
+
+        .folder {
+            position: absolute;
+            left: 20px;
+            width: 90px; 
+            text-align: center;
+            cursor: pointer;
+            color: var(--color-light-border);
+            text-shadow: 1px 1px #000000; 
+        }
+
+        #folder-about { top: 20px; }
+        #folder-works { top: 135px; }
+        #folder-carrusel { top: 250px; }
+        #folder-contact { top: 365px; }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 20px;
+            padding: 10px;
+        }
+
+        .window-content .folder {
+            position: static; 
+            color: #000000;
+            text-shadow: none;
+            width: auto;
+        }
+
+        .folder img {
+            display: block;
+            width: 55px; 
+            height: 55px;
+            margin: 0 auto 6px auto;
+        }
+
+        .folder-title {
+            font-size: 12px;
+            line-height: 1.2;
+            display: block;
+            word-wrap: break-word;
+        }
+
+        .folder:hover .folder-title {
+            background-color: var(--color-blue-title);
+            color: var(--color-light-border);
+        }
+
+        /* --- Ventanas --- */
+        .window {
+            position: absolute;
+            width: 440px;
+            min-height: 250px;
+            background-color: var(--color-window-gray);
+            border: 1px solid var(--color-dark-border);
+            box-shadow: 
+                -1px -1px var(--color-light-border),
+                1px 1px var(--color-dark-border),
+                -2px -2px #000000; 
+            z-index: 10;
+            display: none; 
+            top: 40px;
+            left: 150px;
+            resize: both; 
+            overflow: auto;
+            flex-direction: column;
+        }
+
+        .window-large {
+            width: 640px;
+            height: 480px;
+        }
+
+        .window.maximized {
+            top: 0 !important;
+            left: 0 !important;
+            width: 100% !important;
+            height: calc(100vh - 28px) !important;
+            resize: none;
+        }
+
+        .active-window { z-index: 25; }
+
+        .title-bar {
+            background-color: var(--color-blue-title);
+            color: var(--color-light-border);
+            padding: 3px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: move; 
+            border-bottom: 1px solid var(--color-dark-border);
+        }
+
+        .title-text { font-weight: bold; margin-left: 5px; font-size: 13px; }
+
+        .window-controls { display: flex; gap: 2px; }
+
+        .window-controls button {
+            background-color: var(--color-window-gray);
+            border: 1px solid var(--color-light-border);
+            border-right: 1px solid var(--color-dark-border);
+            border-bottom: 1px solid var(--color-dark-border);
+            padding: 0; width: 16px; height: 16px;
+            font-size: 11px; font-weight: bold; color: #000000;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+
+        .window-controls button:active {
+            border: 1px solid var(--color-dark-border);
+            border-right: 1px solid var(--color-light-border);
+            border-bottom: 1px solid var(--color-light-border);
+        }
+
+        .window-content {
+            padding: 12px;
+            background-color: var(--color-light-border); 
+            border-top: 2px solid var(--color-window-gray);
+            font-size: 12px;
+            height: calc(100% - 28px); 
+            box-sizing: border-box;
+            overflow: auto;
+            color: #000000;
+            user-select: text;
+        }
+
+        .nav-container { display: flex; flex-direction: column; height: 100%; }
+        
+        /* Fondo Oscuro de NAV */
+        .carousel-box { border: 2px solid var(--color-dark-border); background: #1a1a1a; padding: 12px; box-shadow: inset 1px 1px #404040; text-align: center; flex-grow: 1; display: flex; flex-direction: column; }
+        .carousel-display { background: #111111; border: 2px solid var(--color-dark-border); padding: 15px; flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #ffffff; }
+        .carousel-preview-frame { width: 100%; max-width: 280px; height: 160px; border: 2px solid #000; background-color: #222; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .window.maximized .carousel-preview-frame { max-width: 560px; height: 330px; }
+        .carousel-preview-frame img { width: 100%; height: 100%; object-fit: contain; }
+        .carousel-info-text { width: 100%; text-align: left; }
+        .carousel-info-text p { color: #ddd; }
+        .carousel-info-text strong { color: #fff; }
+
+        .win98-btn {
+            background-color: var(--color-window-gray);
+            border: 1px solid var(--color-light-border);
+            border-right: 2px solid var(--color-dark-border);
+            border-bottom: 2px solid var(--color-dark-border);
+            padding: 4px 12px;
+            font-family: var(--font-family-classic);
+            font-size: 12px; cursor: pointer; font-weight: bold; color: #000;
+        }
+
+        .win98-btn:active {
+            border: 1px solid var(--color-dark-border);
+            border-right: 1px solid var(--color-light-border);
+            border-bottom: 1px solid var(--color-light-border);
+        }
+
+        /* --- Galerías --- */
+        .art-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin-top: 15px; }
+        .art-item { border: 1px solid var(--color-dark-border); padding: 6px; background: #f5f5f5; text-align: center; cursor: zoom-in; }
+        .art-item img { max-width: 100%; height: 90px; object-fit: contain; display: block; margin: 0 auto 5px auto; border: 1px solid #000; background: #fff; }
+        .art-meta { font-size: 11px; color: #333; }
+        
+        .video-container { margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px dashed var(--color-dark-border); }
+        .video-frame { width: 100%; max-width: 480px; height: 270px; border: 1px solid #000; margin-top: 8px; display: block; background-color: #000; }
+        .audio-container { margin-bottom: 18px; padding: 10px; background: #f5f5f5; border: 1px solid var(--color-dark-border); box-shadow: inset 1px 1px #fff; }
+        .audio-player { width: 100%; margin-top: 6px; }
+        
+        .device-box { border: 2px solid var(--color-dark-border); background: #fafafa; padding: 10px; margin-bottom: 15px; box-shadow: inset 1px 1px #fff; }
+        .browser-bar { background: var(--color-window-gray); padding: 4px; border: 1px solid var(--color-dark-border); margin-bottom: 6px; font-size: 11px; display: flex; align-items: center; gap: 5px; color: #000; }
+        .browser-input { background: white; border: 1px solid var(--color-dark-border); padding: 2px 4px; flex-grow: 1; font-family: monospace; color: #000; font-size: 12px; }
+
+        /* --- Barra de Tareas --- */
+        #taskbar { background-color: var(--color-window-gray); border-top: 1px solid var(--color-light-border); border-bottom: 1px solid var(--color-dark-border); height: 28px; display: flex; align-items: center; padding: 2px 0; width: 100%; box-sizing: border-box; position: relative; z-index: 100; }
+        #start-button { background-color: var(--color-window-gray); border: 1px solid var(--color-light-border); border-right: 1px solid var(--color-dark-border); border-bottom: 1px solid var(--color-dark-border); font-weight: bold; padding: 2px 8px; margin-left: 5px; cursor: pointer; font-size: 12px; color: #000; }
+        #taskbar-apps { display: flex; margin-left: 10px; gap: 4px; height: 100%; align-items: center; }
+        .taskbar-button { background-color: var(--color-window-gray); border: 1px solid var(--color-light-border); border-right: 1px solid var(--color-dark-border); border-bottom: 1px solid var(--color-dark-border); font-size: 11px; padding: 2px 6px; min-width: 90px; max-width: 130px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; color: #000; }
+        .taskbar-button.active { border: 1px solid var(--color-dark-border); border-right: 1px solid var(--color-light-border); border-bottom: 1px solid var(--color-light-border); background-color: #dfdfdf; font-weight: bold; }
+        #time { position: absolute; right: 5px; background-color: var(--color-window-gray); padding: 0 5px; border: 1px solid var(--color-dark-border); border-right: 1px solid var(--color-light-border); border-bottom: 1px solid var(--color-light-border); font-size: 12px; height: 20px; line-height: 20px; color: #000; }
+    </style>
+</head>
+<body>
+
+    <div id="desktop">
+        <div class="folder" id="folder-about" onclick="openWindow('about')">
+            <img src="foldericon.png" alt="Carpeta"><span class="folder-title">1) about_yo</span>
+        </div>
+        <div class="folder" id="folder-works" onclick="openWindow('works')">
+            <img src="foldericon.png" alt="Carpeta"><span class="folder-title">2) trabajos</span>
+        </div>
+        <div class="folder" id="folder-carrusel" onclick="openWindow('carrusel')">
+            <img src="iconNAV.png" alt="Dispositivo"><span class="folder-title">4) NAV</span>
+        </div>
+        <div class="folder" id="folder-contact" onclick="openWindow('contact')">
+            <img src="foldericon.png" alt="Carpeta"><span class="folder-title">3) contactos</span>
+        </div>
+
+        <div class="window" id="window-about">
+            <div class="title-bar">
+                <span class="title-text">acerca de yo.txt</span>
+                <div class="window-controls">
+                    <button class="minimize" onclick="minimizeWindow('about')">_</button>
+                    <button class="maximize" onclick="maximizeWindow('about')">🗖</button>
+                    <button class="close" onclick="closeWindow('about')">x</button>
+                </div>
+            </div>
+            <div class="window-content">
+                <p>He ido encaminando mis procesos académicos, investigativos y artísticos con base principalmente en lenguajes gráficos, pictóricos y digitales desde el arte, y en lenguajes sensibles y creativos desde la pedagogía, integrando diversos saberes en mi formación personal y profesional, desarrollando tanto procesos artísticos como educativos principalmente en torno a pedagogías críticas y procesos de creación relacionados a la identidad, tanto individual como colectiva.</p>
+            </div>
+        </div>
+
+        <div class="window window-large" id="window-works">
+            <div class="title-bar">
+                <span class="title-text">C:\Trabajos</span>
+                <div class="window-controls">
+                    <button class="minimize" onclick="minimizeWindow('works')">_</button>
+                    <button class="maximize" onclick="maximizeWindow('works')">🗖</button>
+                    <button class="close" onclick="closeWindow('works')">x</button>
+                </div>
+            </div>
+            <div class="window-content">
+                <div class="grid-container">
+                    <div class="folder" onclick="openWindow('w-imagen')"><img src="foldericon.png"><span class="folder-title">Imagen</span></div>
+                    <div class="folder" onclick="openWindow('w-video')"><img src="foldericon.png"><span class="folder-title">Video</span></div>
+                    <div class="folder" onclick="openWindow('w-sonido')"><img src="foldericon.png"><span class="folder-title">Sonido</span></div>
+                    <div class="folder" onclick="openWindow('w-dispositivos')"><img src="foldericon.png"><span class="folder-title">Dispositivos</span></div>
+                    <div class="folder" onclick="openWindow('w-colab')"><img src="foldericon.png"><span class="folder-title">Acompañamiento, apoyo y colab...</span></div>
+                    <div class="folder" onclick="openWindow('w-proceso')"><img src="foldericon.png"><span class="folder-title">En proceso</span></div>
+                    <div class="folder" onclick="openWindow('w-propuestas')"><img src="foldericon.png"><span class="folder-title">Propuestas</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="window" id="window-carrusel" style="width: 480px; height: 440px;">
+            <div class="title-bar">
+                <span class="title-text">NAV</span>
+                <div class="window-controls">
+                    <button class="minimize" onclick="minimizeWindow('carrusel')">_</button>
+                    <button class="maximize" onclick="maximizeWindow('carrusel')">🗖</button>
+                    <button class="close" onclick="closeWindow('carrusel')">x</button>
+                </div>
+            </div>
+            <div class="window-content" style="background-color: #222;">
+                <div class="nav-container">
+                    <div class="browser-bar" style="background: #444; color: #fff; border-color: #555;">
+                        <span>Buscar:</span>
+                        <input type="text" class="browser-input" id="browser-search-input" style="background: #333; color: #fff; border-color: #555;" onkeydown="if(event.key === 'Enter') executeBrowserSearch()">
+                        <button class="win98-btn" style="padding: 1px 6px; font-size:11px; background: #666; color: #fff; border-color: #888;" onclick="executeBrowserSearch()">Ir</button>
+                    </div>
+                    <div class="carousel-box">
+                        <div class="carousel-display" id="carousel-display-area">
+                            <p style="color:#aaa;">Cargando base NAV...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="window window-large" id="window-w-imagen">
+            <div class="title-bar"><span class="title-text">Microsoft Internet Explorer - [n0pinion]</span><div class="window-controls"><button class="close" onclick="closeWindow('w-imagen')">x</button></div></div>
+            <div class="window-content">
+                <div class="browser-bar"><span>Address:</span><div class="browser-input">https://instagram.com/n0pinion</div></div>
+                <div class="art-gallery">
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Imagen/Yo.webp', 'Yo - Grafito')"><img src="contenidos/trabajos/Imagen/Yo.webp"><div class="art-meta"><strong>Yo</strong><br>Grafito</div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Imagen/Aunnoeselmomento.webp', 'Aún no es el momento - WebP')"><img src="contenidos/trabajos/Imagen/Aunnoeselmomento.webp" onerror="this.src='foldericon.png'"><div class="art-meta"><strong>Aún no es el momento</strong><br>WebP</div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Imagen/Borrachero.webp', 'Borrachero - Xilografía')"><img src="contenidos/trabajos/Imagen/Borrachero.webp"><div class="art-meta"><strong>Borrachero</strong><br>Xilografía</div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Imagen/Pato.jpg', 'Pato - Sharpie')"><img src="contenidos/trabajos/Imagen/Pato.jpg"><div class="art-meta"><strong>Pato</strong><br>Sharpie</div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Imagen/Domingo.jpg', 'Domingo - JPG')"><img src="contenidos/trabajos/Imagen/Domingo.jpg"><div class="art-meta"><strong>Domingo</strong><br>JPG</div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Imagen/Amor Tóxico.webp', 'Amor Tóxico - Pintura')"><img src="contenidos/trabajos/Imagen/Amor Tóxico.webp"><div class="art-meta"><strong>Amor tóxico</strong><br>Pintura</div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Imagen/Teo.webp', 'Teo - Composición Digital')"><img src="contenidos/trabajos/Imagen/Teo.webp"><div class="art-meta"><strong>Teo</strong><br>Digital</div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Imagen/TOM.webp', 'TOM - Stencil')"><img src="contenidos/trabajos/Imagen/TOM.webp"><div class="art-meta"><strong>TOM</strong><br>Stencil</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="window window-large" id="window-image-viewer" style="width:500px; height:450px;">
+            <div class="title-bar"><span class="title-text" id="preview-img-title">Image Preview</span><div class="window-controls"><button class="close" onclick="closeWindow('image-viewer')">x</button></div></div>
+            <div class="window-content" style="padding:0; display:flex; align-items:center; justify-content:center; background:#000;"><img id="preview-img-element" style="max-width:100%; max-height:100%; object-fit:contain;" src=""></div>
+        </div>
+
+        <div class="window window-large" id="window-w-video">
+            <div class="title-bar"><span class="title-text">Video - Films y Animaciones</span><div class="window-controls"><button class="close" onclick="closeWindow('w-video')">x</button></div></div>
+            <div class="window-content">
+                <div class="video-container">
+                    <h4>1. Autodestrucción</h4>
+                    <iframe class="video-frame" src="https://www.youtube.com/embed/2S8tot6fB78" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                </div>
+                <div class="video-container">
+                    <h4>2. Indeciso</h4>
+                    <iframe class="video-frame" src="https://www.youtube.com/embed/2S8tot6fB78" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                </div>
+                <div class="video-container">
+                    <h4>3. Sour Habits, Sour Life</h4>
+                    <iframe class="video-frame" src="https://www.youtube.com/embed/L2DhEcDlKo4" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                </div>
+                <div class="video-container">
+                    <h4>4. Distorciudad</h4>
+                    <iframe class="video-frame" src="https://www.youtube.com/embed/aITBAcTqyi8" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                </div>
+                <div class="video-container">
+                    <h4>5. Diálogo 2</h4>
+                    <iframe class="video-frame" src="https://www.youtube.com/embed/D8IJjx-8VqE" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                </div>
+                <div class="video-container">
+                    <h4>6. Transcursodiario</h4>
+                    <iframe class="video-frame" src="https://www.youtube.com/embed/zj-PP6sMk9c" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                </div>
+            </div>
+        </div>
+
+        <div class="window" id="window-w-sonido">
+            <div class="title-bar"><span class="title-text">Sonido - Exploración Sonora</span><div class="window-controls"><button class="close" onclick="closeWindow('w-sonido')">x</button></div></div>
+            <div class="window-content">
+                <div class="audio-container">
+                    <strong>• Caribbean temptation</strong>
+                    <audio class="audio-player" controls><source src="contenidos/trabajos/Sonido/Caribbean temptation.mp3" type="audio/mpeg"></audio>
+                </div>
+                <div class="audio-container">
+                    <strong>• Puente quebrado</strong>
+                    <audio class="audio-player" controls><source src="contenidos/trabajos/Sonido/Puente quebrado.mp3" type="audio/mpeg"></audio>
+                </div>
+                <div class="audio-container">
+                    <strong>• Persecución</strong>
+                    <audio class="audio-player" controls><source src="contenidos/trabajos/Sonido/persecución.wav" type="audio/wav"></audio>
+                </div>
+            </div>
+        </div>
+
+        <div class="window window-large" id="window-w-dispositivos">
+            <div class="title-bar"><span class="title-text">C:\Trabajos\Dispositivos</span><div class="window-controls"><button class="close" onclick="closeWindow('w-dispositivos')">x</button></div></div>
+            <div class="window-content">
+                <div class="device-box">
+                    <strong>Dispositivo 1: Experimental CAM (App Web)</strong>
+                    <p>🌐 <a href="https://hpones.github.io/EXP" target="_blank">Ejecutar aplicativo Experimental CAM</a></p>
+                </div>
+                
+                <h3 style="margin-top:20px; border-bottom: 1px solid var(--color-dark-border); padding-bottom:4px;">🖼️ Archivos capturados (ProductoEXPCAM)</h3>
+                <div class="art-gallery" style="margin-top:10px;">
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Dispositivos/ProductoEXPCAM/5.jpeg', 'EXPCAM - Captura 5')"><img src="contenidos/trabajos/Dispositivos/ProductoEXPCAM/5.jpeg" onerror="this.src='foldericon.png'"><div class="art-meta"><strong>Captura 5</strong></div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Dispositivos/ProductoEXPCAM/6.jpeg', 'EXPCAM - Captura 6')"><img src="contenidos/trabajos/Dispositivos/ProductoEXPCAM/6.jpeg" onerror="this.src='foldericon.png'"><div class="art-meta"><strong>Captura 6</strong></div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Dispositivos/ProductoEXPCAM/7.jpeg', 'EXPCAM - Captura 7')"><img src="contenidos/trabajos/Dispositivos/ProductoEXPCAM/7.jpeg" onerror="this.src='foldericon.png'"><div class="art-meta"><strong>Captura 7</strong></div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Dispositivos/ProductoEXPCAM/8.jpeg', 'EXPCAM - Captura 8')"><img src="contenidos/trabajos/Dispositivos/ProductoEXPCAM/8.jpeg" onerror="this.src='foldericon.png'"><div class="art-meta"><strong>Captura 8</strong></div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Dispositivos/ProductoEXPCAM/9.jpeg', 'EXPCAM - Captura 9')"><img src="contenidos/trabajos/Dispositivos/ProductoEXPCAM/9.jpeg" onerror="this.src='foldericon.png'"><div class="art-meta"><strong>Captura 9</strong></div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Dispositivos/ProductoEXPCAM/10.jpeg', 'EXPCAM - Captura 10')"><img src="contenidos/trabajos/Dispositivos/ProductoEXPCAM/10.jpeg" onerror="this.src='foldericon.png'"><div class="art-meta"><strong>Captura 10</strong></div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Dispositivos/ProductoEXPCAM/11.jpeg', 'EXPCAM - Captura 11')"><img src="contenidos/trabajos/Dispositivos/ProductoEXPCAM/11.jpeg" onerror="this.src='foldericon.png'"><div class="art-meta"><strong>Captura 11</strong></div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Dispositivos/ProductoEXPCAM/12.jpeg', 'EXPCAM - Captura 12')"><img src="contenidos/trabajos/Dispositivos/ProductoEXPCAM/12.jpeg" onerror="this.src='foldericon.png'"><div class="art-meta"><strong>Captura 12</strong></div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Dispositivos/ProductoEXPCAM/14.jpeg', 'EXPCAM - Captura 14')"><img src="contenidos/trabajos/Dispositivos/ProductoEXPCAM/14.jpeg" onerror="this.src='foldericon.png'"><div class="art-meta"><strong>Captura 14</strong></div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Dispositivos/ProductoEXPCAM/16.jpeg', 'EXPCAM - Captura 16')"><img src="contenidos/trabajos/Dispositivos/ProductoEXPCAM/16.jpeg" onerror="this.src='foldericon.png'"><div class="art-meta"><strong>Captura 16</strong></div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Dispositivos/ProductoEXPCAM/17.jpeg', 'EXPCAM - Captura 17')"><img src="contenidos/trabajos/Dispositivos/ProductoEXPCAM/17.jpeg" onerror="this.src='foldericon.png'"><div class="art-meta"><strong>Captura 17</strong></div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Dispositivos/ProductoEXPCAM/18.jpeg', 'EXPCAM - Captura 18')"><img src="contenidos/trabajos/Dispositivos/ProductoEXPCAM/18.jpeg" onerror="this.src='foldericon.png'"><div class="art-meta"><strong>Captura 18</strong></div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Dispositivos/ProductoEXPCAM/19.jpeg', 'EXPCAM - Captura 19')"><img src="contenidos/trabajos/Dispositivos/ProductoEXPCAM/19.jpeg" onerror="this.src='foldericon.png'"><div class="art-meta"><strong>Captura 19</strong></div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Dispositivos/ProductoEXPCAM/20.jpeg', 'EXPCAM - Captura 20')"><img src="contenidos/trabajos/Dispositivos/ProductoEXPCAM/20.jpeg" onerror="this.src='foldericon.png'"><div class="art-meta"><strong>Captura 20</strong></div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Dispositivos/ProductoEXPCAM/21.jpeg', 'EXPCAM - Captura 21')"><img src="contenidos/trabajos/Dispositivos/ProductoEXPCAM/21.jpeg" onerror="this.src='foldericon.png'"><div class="art-meta"><strong>Captura 21</strong></div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Dispositivos/ProductoEXPCAM/22.jpeg', 'EXPCAM - Captura 22')"><img src="contenidos/trabajos/Dispositivos/ProductoEXPCAM/22.jpeg" onerror="this.src='foldericon.png'"><div class="art-meta"><strong>Captura 22</strong></div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Dispositivos/ProductoEXPCAM/23.jpeg', 'EXPCAM - Captura 23')"><img src="contenidos/trabajos/Dispositivos/ProductoEXPCAM/23.jpeg" onerror="this.src='foldericon.png'"><div class="art-meta"><strong>Captura 23</strong></div></div>
+                    <div class="art-item" onclick="viewImage('contenidos/trabajos/Dispositivos/ProductoEXPCAM/24.jpeg', 'EXPCAM - Captura 24')"><img src="contenidos/trabajos/Dispositivos/ProductoEXPCAM/24.jpeg" onerror="this.src='foldericon.png'"><div class="art-meta"><strong>Captura 24</strong></div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="window window-large" id="window-w-colab">
+            <div class="title-bar"><span class="title-text">Colaboraciones, Apoyo e Intercambios</span><div class="window-controls"><button class="close" onclick="closeWindow('w-colab')">x</button></div></div>
+            <div class="window-content">
+                <div class="grid-container">
+                    <div class="folder" onclick="openWindow('colab-1')"><img src="foldericon.png"><span class="folder-title">Juan Cañaveral</span></div>
+                    <div class="folder" onclick="openWindow('colab-2')"><img src="foldericon.png"><span class="folder-title">Laura Monsalve</span></div>
+                    <div class="folder" onclick="openWindow('colab-3')"><img src="foldericon.png"><span class="folder-title">Isaac</span></div>
+                    <div class="folder" onclick="openWindow('colab-4')"><img src="foldericon.png"><span class="folder-title">Misa James</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="window window-large" id="window-colab-1">
+            <div class="title-bar"><span class="title-text">Colaboración: Juan Cañaveral</span><div class="window-controls"><button class="close" onclick="closeWindow('colab-1')">x</button></div></div>
+            <div class="window-content">
+                <h3>Juan Cañaveral - Diálogo Audiovisual</h3>
+                <p>Aporte y desarrollo de piezas de animación en 2D adaptadas e integradas sobre los entornos y texturas de paisajes sonoros sintetizados por Cañaveral.</p>
+                <iframe class="video-frame" src="https://www.youtube.com/embed/D8IJjx-8VqE" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            </div>
+        </div>
+
+        <div class="window window-large" id="window-colab-2">
+            <div class="title-bar"><span class="title-text">Colaboración: Laura Monsalve</span><div class="window-controls"><button class="close" onclick="closeWindow('colab-2')">x</button></div></div>
+            <div class="window-content">
+                <h3>Laura Monsalve - Desarrollo Repositorio</h3>
+                <p>Estructuración técnica, diseño y programación interactiva frontend de un portafolio/repositorio web expandido compuesto por 5 páginas dinámicas interconectadas.</p>
+                <div class="device-box" style="border-style: dashed; padding: 15px;">
+                    <strong>📦 Proyecto Web Central:</strong> <span style="font-family: monospace;">Heredar la tierra</span>
+                    <p style="margin-top:10px; font-size:13px;">🔗 <strong>Visitar Sitio Web:</strong> <a href="https://user1110004.github.io/heredarlatierra/" target="_blank" style="color:blue; font-weight:bold;">https://user1110004.github.io/heredarlatierra/</a></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="window window-large" id="window-colab-3">
+            <div class="title-bar"><span class="title-text">Acompañamiento: Isaac</span><div class="window-controls"><button class="close" onclick="closeWindow('colab-3')">x</button></div></div>
+            <div class="window-content">
+                <h3>Isaac - Tutoría y Co-creación</h3>
+                <p>Procesos horizontales de mentoría creativa y soporte técnico especializado orientados a desbloquear la producción audiovisual utilizando herramientas como FL Studio y Krita para animación.</p>
+            </div>
+        </div>
+
+        <div class="window window-large" id="window-colab-4">
+            <div class="title-bar"><span class="title-text">Intercambio: Misa James</span><div class="window-controls"><button class="close" onclick="closeWindow('colab-4')">x</button></div></div>
+            <div class="window-content">
+                <h3>Misa James - Diálogos Conceptuales</h3>
+                <p>Redes de discusión teórica y conceptualización colectiva vinculadas a la investigación en pedagogías críticas, artes visuales e identidad territorial.</p>
+            </div>
+        </div>
+
+        <div class="window" id="window-w-proceso"><div class="title-bar"><span class="title-text">En Proceso</span><div class="window-controls"><button class="close" onclick="closeWindow('w-proceso')">x</button></div></div><div class="window-content"><p>Vacío</p></div></div>
+        <div class="window" id="window-w-propuestas"><div class="title-bar"><span class="title-text">Propuestas</span><div class="window-controls"><button class="close" onclick="closeWindow('w-propuestas')">x</button></div></div><div class="window-content"><p>Vacío</p></div></div>
+
+        <div class="window" id="window-contact">
+            <div class="title-bar"><span class="title-text">contactos.exe</span><div class="window-controls"><button class="close" onclick="closeWindow('contact')">x</button></div></div>
+            <div class="window-content"><p><strong>Correo:</strong> <a href="mailto:javihpones@gmail.com">javihpones@gmail.com</a></p></div>
+        </div>
+    </div>
+
+    <div id="taskbar">
+        <button id="start-button">Start</button>
+        <div id="taskbar-apps"></div>
+        <div id="time"></div>
+    </div>
+
+    <script>
+        // --- BASE DE DATOS ACTUALIZADA ---
+        const proyectosData = [
+            { id: 'w-imagen', titulo: 'Yo', tipo: 'Gráfito', carpeta: 'C:\\Trabajos\\Imagen', preview: 'contenidos/trabajos/Imagen/Yo.webp', desc: 'Dibujo autorretrato' },
+            { id: 'w-imagen', titulo: 'Aún no es el momento', tipo: 'Acuarela', carpeta: 'C:\\Trabajos\\Imagen', preview: 'contenidos/trabajos/Imagen/Aunnoeselmomento.webp', desc: 'Pintura autorretrato' },
+            { id: 'w-imagen', titulo: 'Borrachero', tipo: 'Xilografía', carpeta: 'C:\\Trabajos\\Imagen', preview: 'contenidos/trabajos/Imagen/Borrachero.webp', desc: 'Grabado tradicional sobre madera.' },
+            { id: 'w-imagen', titulo: 'Pato', tipo: 'Marcadores', carpeta: 'C:\\Trabajos\\Imagen', preview: 'contenidos/trabajos/Imagen/Pato.jpg', desc: 'Dibujo de patos' },
+            { id: 'w-imagen', titulo: 'Domingo', tipo: 'Xilografía', carpeta: 'C:\\Trabajos\\Imagen', preview: 'contenidos/trabajos/Imagen/Domingo.jpg', desc: 'Dominguiando.' },
+            { id: 'w-imagen', titulo: 'Amor tóxico', tipo: 'Acrilicos', carpeta: 'C:\\Trabajos\\Imagen', preview: 'contenidos/trabajos/Imagen/Amor Tóxico.webp', desc: 'Pareja en ciclo tóxico' },
+            
+            { id: 'w-video', titulo: 'Autodestrucción', tipo: 'Animación', carpeta: 'C:\\Trabajos\\Video', preview: 'contenidos/trabajos/Video/Miniaturas/Mautodestruccion.png', desc: 'Mito del pueblo Inga animado.' },
+            { id: 'w-video', titulo: 'Indeciso', tipo: 'Stop Motion', carpeta: 'C:\\Trabajos\\Video', preview: 'contenidos/trabajos/Video/Miniaturas/Mindeciso.png', desc: 'Stop motion.' },
+            { id: 'w-video', titulo: 'Sour Habits, Sour Life', tipo: 'Animación', carpeta: 'C:\\Trabajos\\Video', preview: 'contenidos/trabajos/Video/Miniaturas/MSour habits, sour life.png', desc: 'Cortometraje animado.' },
+            { id: 'w-video', titulo: 'Distorciudad', tipo: 'Metraje', carpeta: 'C:\\Trabajos\\Video', preview: 'contenidos/trabajos/Video/Miniaturas/Mdistorciudad.png', desc: 'Registro con CAM experimental.' },
+            { id: 'w-video', titulo: 'DIALOGO 2', tipo: 'Animación', carpeta: 'C:\\Trabajos\\Video', preview: 'contenidos/trabajos/Video/Miniaturas/MDIALOGO2.png', desc: 'Trabajo colaborativo.' },
+            { id: 'w-video', titulo: 'Transcursodiario', tipo: 'Metraje', carpeta: 'C:\\Trabajos\\Video', preview: 'contenidos/trabajos/Video/Miniaturas/Mtranscursodiario.png', desc: 'Paisaje de sonido exterior' },
+            
+            { id: 'w-sonido', titulo: 'Caribbean temptation', tipo: 'Musica', carpeta: 'C:\\Trabajos\\Sonido', preview: 'foldericon.png', desc: 'Exploración sonora.' },
+            { id: 'w-sonido', titulo: 'Puente quebrado', tipo: 'Musica', carpeta: 'C:\\Trabajos\\Sonido', preview: 'foldericon.png', desc: 'Cumbia rebajada.' },
+            { id: 'w-sonido', titulo: 'Persecución', tipo: 'Musica', carpeta: 'C:\\Trabajos\\Sonido', preview: 'foldericon.png', desc: 'Pieza rítmica de alta tensión.' },
+            
+            { id: 'colab-1', titulo: 'DIALOGO 2', tipo: 'Co-creación Audiovisual', carpeta: 'C:\\Trabajos\\Colaboraciones', preview: 'contenidos/trabajos/Video/Miniaturas/MDIALOGO2.png', desc: 'Animación 2D' },
+            { id: 'colab-2', titulo: 'Heredar la tierra', tipo: 'Desarrollo web', carpeta: 'C:\\Trabajos\\Colaboraciones', preview: 'foldericon.png', desc: 'Estructuración de plataforma interactiva para Heredar la Tierra.' }
+        ];
+
+        let carouselInterval = null;
+
+        function renderProjectInCarousel(proj) {
+            const displayArea = document.getElementById('carousel-display-area');
+            displayArea.innerHTML = `
+                <div class="carousel-preview-frame">
+                    <img src="${proj.preview}" alt="Preview" onerror="this.src='foldericon.png';">
+                </div>
+                <div class="carousel-info-text">
+                    <p style="margin:2px 0; font-size:13px; font-weight:bold; color: #5bc0de;">${proj.titulo}</p>
+                    <p style="margin:3px 0;"><strong>Técnica:</strong> ${proj.tipo}</p>
+                    <p style="margin:3px 0; color:#5cb85c;"><strong>📁 Carpeta:</strong> <code>${proj.carpeta}</code></p>
+                    <p style="margin:3px 0; color:#ccc;"><strong>Ficha:</strong> ${proj.desc}</p>
+                    <hr style="border:none; border-top:1px dashed #444; margin:6px 0;">
+                    <button class="win98-btn" style="width:100%;" onclick="openAndFocusWindow('${proj.id}')">🔍 Abrir carpeta contenedora</button>
+                </div>
+            `;
+        }
+
+        function nextAutomaticProject() {
+            const randomProj = proyectosData[Math.floor(Math.random() * proyectosData.length)];
+            renderProjectInCarousel(randomProj);
+        }
+
+        function executeBrowserSearch() {
+            const query = document.getElementById('browser-search-input').value.trim().toLowerCase();
+            if (!query) return;
+            const matchedProj = proyectosData.find(p => p.titulo.toLowerCase().includes(query));
+            if (matchedProj) {
+                clearInterval(carouselInterval);
+                renderProjectInCarousel(matchedProj);
+                carouselInterval = setInterval(nextAutomaticProject, 4000);
+            }
+        }
+
+        function openAndFocusWindow(targetId) {
+            if(targetId.startsWith('colab-')) { openWindow('w-colab'); }
+            openWindow(targetId);
+        }
+
+        const originalSizes = {}; const minimizedWindows = new Set(); const openWindows = new Set();
+
+        function openWindow(id) {
+            const windowEl = document.getElementById(`window-${id}`);
+            if(!windowEl) return;
+            windowEl.style.display = 'flex';
+            minimizedWindows.delete(id); openWindows.add(id);
+            bringToFront(windowEl);
+            if(id === 'carrusel' && !carouselInterval) { nextAutomaticProject(); carouselInterval = setInterval(nextAutomaticProject, 4000); }
+        }
+
+        function closeWindow(id) {
+            const windowEl = document.getElementById(`window-${id}`);
+            windowEl.style.display = 'none'; windowEl.classList.remove('maximized');
+            openWindows.delete(id); minimizedWindows.delete(id); updateTaskbar();
+            if(id === 'carrusel') { clearInterval(carouselInterval); carouselInterval = null; }
+        }
+
+        function minimizeWindow(id) { document.getElementById(`window-${id}`).style.display = 'none'; minimizedWindows.add(id); updateTaskbar(); }
+        
+        function maximizeWindow(id) {
+            const windowEl = document.getElementById(`window-${id}`);
+            const btn = windowEl.querySelector('.maximize');
+            if (windowEl.classList.contains('maximized')) {
+                windowEl.classList.remove('maximized');
+                if(btn) btn.textContent = '🗖';
+                if(originalSizes[id]) { windowEl.style.left = originalSizes[id].left; windowEl.style.top = originalSizes[id].top; }
+            } else {
+                originalSizes[id] = { left: windowEl.style.left, top: windowEl.style.top };
+                windowEl.classList.add('maximized');
+                if(btn) btn.textContent = '🗗';
+            }
+        }
+
+        function bringToFront(windowEl) {
+            let maxZ = 0;
+            document.querySelectorAll('.window').forEach(win => {
+                const z = parseInt(win.style.zIndex) || 0; maxZ = Math.max(maxZ, z);
+                win.classList.remove('active-window');
+            });
+            windowEl.style.zIndex = maxZ + 1;
+            windowEl.classList.add('active-window');
+            updateTaskbar();
+        }
+
+        function viewImage(src, title) {
+            document.getElementById('preview-img-element').src = src;
+            document.getElementById('preview-img-title').textContent = title + ' - Preview';
+            openWindow('image-viewer');
+        }
+
+        function updateTaskbar() {
+            const container = document.getElementById('taskbar-apps'); container.innerHTML = '';
+            document.querySelectorAll('.window').forEach(win => {
+                const id = win.id.replace('window-', '');
+                const title = win.querySelector('.title-text').textContent;
+                const isVisible = win.style.display === 'flex';
+                const isActive = win.classList.contains('active-window') && isVisible;
+                if (openWindows.has(id) || minimizedWindows.has(id)) {
+                    const btn = document.createElement('button');
+                    btn.className = `taskbar-button ${isActive ? 'active' : ''}`;
+                    btn.textContent = title;
+                    btn.onclick = () => { if (isVisible && isActive) minimizeWindow(id); else openWindow(id); };
+                    container.appendChild(btn);
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const timeElement = document.getElementById('time');
+            function updateTime() { const now = new Date(); timeElement.textContent = now.toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit', hour12: true}); }
+            updateTime(); setInterval(updateTime, 1000);
+
+            document.querySelectorAll('.window').forEach(windowEl => {
+                const titleBar = windowEl.querySelector('.title-bar');
+                let isDragging = false; let offset = { x: 0, y: 0 };
+                windowEl.addEventListener('mousedown', () => { if(windowEl.style.display === 'flex') bringToFront(windowEl); });
+                titleBar.addEventListener('mousedown', (e) => {
+                    if(windowEl.classList.contains('maximized')) return;
+                    isDragging = true; offset.x = e.clientX - windowEl.offsetLeft; offset.y = e.clientY - windowEl.offsetTop;
+                    e.preventDefault(); 
+                });
+                document.addEventListener('mousemove', (e) => { if (!isDragging) return; windowEl.style.left = `${e.clientX - offset.x}px`; windowEl.style.top = `${e.clientY - offset.y}px`; });
+                document.addEventListener('mouseup', () => { isDragging = false; });
+            });
+        });
+    </script>
+</body>
+</html>
